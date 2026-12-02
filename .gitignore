@@ -48,6 +48,10 @@ AGENTS.md
 .beads
 result
 
+# Local kernel mirror (hundreds of MB — never commit; publish to a private release)
+mirror/dist/
+mirror/*.part
+
 # Private docs (launch posts, strategy)
 docs/
 

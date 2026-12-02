@@ -1,0 +1,65 @@
+name: Mirror CloakBrowser kernel
+
+# 手动触发：从官方源下载 keyless 免费内核 → 校验 Ed25519 签名 → 发布到本仓库的 Release。
+# 本仓库必须是私有仓库，脚本会做检查并拒绝向公开仓库上传。
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: '内核版本（keyless 免费构建）'
+        required: true
+        default: '146.0.7680.177.5'
+      platforms:
+        description: '平台，逗号分隔'
+        required: true
+        default: 'linux-x64,windows-x64'
+      force:
+        description: '资产已存在时强制重传'
+        type: boolean
+        default: false
+      allow_public:
+        description: '⚠️ 仓库仍为公开时，确认风险后才勾选（仅供临时联调）'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 设置 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: 缓存已下载的内核
+        uses: actions/cache@v4
+        with:
+          path: mirror/dist
+          key: cloak-mirror-${{ inputs.version }}-${{ hashFiles('scripts/mirror-fetch.mjs') }}
+
+      - name: 下载并校验（Ed25519 + SHA256）
+        run: |
+          node scripts/mirror-fetch.mjs \
+            --version "${{ inputs.version }}" \
+            --platforms "${{ inputs.platforms }}" \
+            --out mirror/dist
+
+      - name: 发布到本仓库 Release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          node scripts/mirror-publish.mjs \
+            --repo "${{ github.repository }}" \
+            --tag "chromium-v${{ inputs.version }}" \
+            --dir "mirror/dist/chromium-v${{ inputs.version }}" \
+            ${{ inputs.force && '--force' || '' }} \
+            ${{ inputs.allow_public && '--allow-public' || '' }}
