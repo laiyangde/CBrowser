@@ -106,7 +106,21 @@ tar -tzf /tmp/k.tar.gz | head
 
 Windows 版把 `--platform` 换成 `windows-x64`（内部会自动用 `Expand-Archive` 解 zip）。
 
-**token 选择**：跨仓库读别人的私有 Release，用 fine-grained PAT（权限只勾目标仓库的 Contents: Read）。如果镜像仓库和消费仓库是同一个仓库，直接 `${{ secrets.GITHUB_TOKEN }}` 即可。
+**`MIRROR_TOKEN` 是什么**：不是 GitHub 的内置变量，只是本脚本约定的环境变量名，值是**一个有读权限的 GitHub token**。因为私有 Release 的 asset 不能匿名下载，`pull-kernel.mjs` 就用它去调 API。
+
+创建方式（fine-grained PAT，最小权限）：
+
+1. GitHub → Settings → Developer settings → **Personal access tokens → Fine-grained tokens** → Generate new token
+2. **Repository access** → Only select repositories → 只勾 `laiyangde/CBrowser`
+3. **Permissions → Repository permissions → Contents: Read-only**（其余全不勾；Metadata 会自动带上读权限）
+4. 生成后立刻存进消费仓库：Settings → Secrets and variables → Actions → New repository secret，Name 填 `MIRROR_TOKEN`
+
+注意：
+
+- 消费仓库的 `GITHUB_TOKEN` **不能**用来读另一个私有仓库，它只对当前仓库有效，所以跨仓库必须单独建 PAT。
+- 如果消费仓库**就是**镜像仓库本身，可以不用 PAT，直接用 `${{ secrets.GITHUB_TOKEN }}`，并在 job 上声明 `permissions: contents: read`。
+- PAT 有有效期，建议 90 天并记进日历轮换；过期表现为 `HTTP 401`。
+- 日志里 GitHub 会自动打码 secret，但别在脚本里 `echo` 它。
 
 ### 4. 可选：自建 HTTP 镜像
 
