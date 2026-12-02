@@ -46,7 +46,7 @@ function parseArgs(argv) {
 	return out;
 }
 
-const token = process.env.GITHUB_TOKEN || process.env.GH_TOKEN || '';
+const token = process.env.MIRROR_TOKEN || process.env.GITHUB_TOKEN || process.env.GH_TOKEN || '';
 const repo = process.env.MIRROR_REPO || '';
 
 function detectPlatform() {
@@ -158,7 +158,11 @@ async function main() {
 	const platformAsset = `cloakbrowser-${platform}${platform.startsWith('windows') ? '.zip' : '.tar.gz'}`;
 
 	if (!repo) throw new Error('缺少 MIRROR_REPO=owner/name');
-	if (!token) throw new Error('缺少 GITHUB_TOKEN（actions 里用 secrets.GITHUB_TOKEN 即可，需目标私有仓库的读取权限）');
+	if (!token) {
+		throw new Error(
+			'缺少 token：设 MIRROR_TOKEN（跨仓库读私有 Release 的 PAT）或 GITHUB_TOKEN'
+		);
+	}
 
 	console.log(`[kernel] ${repo} @ ${tag} → ${platformAsset}`);
 
