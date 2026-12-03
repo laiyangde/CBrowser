@@ -33,15 +33,15 @@ jobs:
 
     steps:
       - name: 检出代码
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: 设置 Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
           node-version: '20'
 
       - name: 缓存已下载的内核
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: mirror/dist
           key: cloak-mirror-${{ inputs.version }}-${{ hashFiles('scripts/mirror-fetch.mjs') }}
